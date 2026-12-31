@@ -797,3 +797,14 @@ it('does not treat visitors without a session as one client', function (): void 
 it('ignores the zone of an IPv6 host', function (string $host): void {
     expect(blackwall(new RecordingReporter)->refusesHost($host))->toBeTrue();
 })->with(['fd00:ec2::254%eth0', '[fd00:ec2::254%25eth0]', '[fd00:ec2::254%de]', 'fd00%3Aec2%3A%3A254%25eth0']);
+
+it('does not take part of a host name for an IPv6 zone', function (?array $allowed, string $host): void {
+    $settings = new Settings(allowedHosts: $allowed === null ? null : array_values(array_filter($allowed, is_string(...))));
+
+    expect(blackwall(new RecordingReporter, $settings)->refusesHost($host))->toBeTrue();
+})->with([
+    'refused host' => [null, 'x%25%3A.webhook.site'],
+    'refused host, not encoded' => [null, 'x%:.webhook.site'],
+    'host that is not allowed' => [['allowed.com'], 'allowed.com%25%3A.evil.com'],
+    'host that is not allowed, not encoded' => [['allowed.com'], 'allowed.com%:.evil.com'],
+]);

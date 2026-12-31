@@ -11,9 +11,7 @@ final class Host
      */
     public static function normalize(string $host): string
     {
-        // Only an IPv6 address has a colon, and its zone, as in "fe80::1%eth0", does not change which address it is.
-        $withoutZone = fn (string $host): string => str_contains($host, ':') ? explode('%', $host, 2)[0] : $host;
-        $host = $withoutZone(rawurldecode($withoutZone($host)));
+        $host = self::withoutZone(rawurldecode(self::withoutZone($host)));
         $host = rtrim(trim(strtolower($host), '[]'), '.');
 
         // HTTP clients read other alphabets' digits and dots as plain ones.
@@ -26,5 +24,16 @@ final class Host
         }
 
         return IpAddress::fromHost($host)->value ?? $host;
+    }
+
+    /**
+     * The zone of an IPv6 address, as in "fe80::1%eth0", does not change which address it is. Anything else keeps its "%",
+     * or "allowed.com%:.evil.com" would pass for "allowed.com".
+     */
+    private static function withoutZone(string $host): string
+    {
+        $address = explode('%', $host, 2)[0];
+
+        return filter_var(trim($address, '[]'), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false ? $host : $address;
     }
 }

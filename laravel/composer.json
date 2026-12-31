@@ -1,0 +1,100 @@
+{
+    "name": "blackwall/blackwall-laravel",
+    "description": "Detects, blocks and records AI-driven attackers such as ARTEX in Laravel applications",
+    "keywords": [
+        "laravel",
+        "security",
+        "honeypot",
+        "blocklist",
+        "middleware",
+        "artex",
+        "ai-agents"
+    ],
+    "homepage": "https://github.com/kylemilloy/blackwall",
+    "type": "library",
+    "license": "ISC",
+    "authors": [
+        {
+            "name": "Kyle Milloy",
+            "homepage": "https://github.com/kylemilloy"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/kylemilloy/blackwall/issues",
+        "source": "https://github.com/kylemilloy/blackwall"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../",
+            "options": {
+                "versions": {
+                    "blackwall/blackwall": "0.1.0"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "blackwall/blackwall": "^0.1",
+        "laravel/framework": "^12.22 || ^13.0"
+    },
+    "require-dev": {
+        "driftingly/rector-laravel": "^2.5",
+        "larastan/larastan": "^3.10",
+        "laravel/pint": "^1.30",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^4.0 || ^5.1",
+        "pestphp/pest-plugin-laravel": "^4.0 || ^5.0",
+        "pestphp/pest-plugin-rector": "^5.0",
+        "phpstan/extension-installer": "^1.4",
+        "rector/rector": "^2.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "Blackwall\\Blackwall\\Laravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Blackwall\\Blackwall\\Laravel\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": [
+            "@php vendor/bin/rector",
+            "@php vendor/bin/pint --parallel"
+        ],
+        "lint:check": [
+            "@php vendor/bin/pint --parallel --test",
+            "@php vendor/bin/rector --dry-run"
+        ],
+        "types:check": [
+            "@php vendor/bin/phpstan analyse --memory-limit=2G --error-format=table"
+        ],
+        "test": [
+            "@lint:check",
+            "@types:check",
+            "@php vendor/bin/pest"
+        ]
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        },
+        "laravel": {
+            "providers": [
+                "Blackwall\\Blackwall\\Laravel\\BlackwallServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

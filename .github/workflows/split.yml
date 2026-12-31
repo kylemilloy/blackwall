@@ -1,0 +1,43 @@
+name: Split
+
+# Composer only reads the composer.json at the root of a repo, so laravel/ is copied to a repo of its own.
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split
+  cancel-in-progress: false
+
+jobs:
+  split:
+    runs-on: ubuntu-latest
+
+    env:
+      # A fine-grained token that can write to the contents of kylemilloy/blackwall-laravel and nothing else.
+      SPLIT_TOKEN: ${{ secrets.SPLIT_TOKEN }}
+
+    steps:
+      - name: Say when there is no token
+        if: env.SPLIT_TOKEN == ''
+        run: echo "::warning::SPLIT_TOKEN is not set, so blackwall-laravel was not updated."
+
+      - name: Checkout code
+        if: env.SPLIT_TOKEN != ''
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Copy laravel/ to its own repo
+        if: env.SPLIT_TOKEN != ''
+        run: |
+          commit=$(git subtree split --prefix=laravel)
+          git push "https://x-access-token:${SPLIT_TOKEN}@github.com/kylemilloy/blackwall-laravel.git" "${commit}:${GITHUB_REF}"

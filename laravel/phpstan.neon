@@ -1,0 +1,16 @@
+parameters:
+    paths:
+        - src
+        - config
+        - database
+        - tests
+
+    level: max
+
+    # The kernel is the application's own class, which may differ from the one Testbench uses.
+    treatPhpDocTypesAsCertain: false
+
+    configDirectories:
+        - config
+
+    tmpDir: .cache/phpstan

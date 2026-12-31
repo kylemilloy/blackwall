@@ -1,0 +1,89 @@
+{
+    "name": "blackwall/blackwall",
+    "description": "Detects and blocks AI-driven attackers such as ARTEX in any PHP application",
+    "keywords": [
+        "security",
+        "honeypot",
+        "blocklist",
+        "psr-15",
+        "middleware",
+        "artex",
+        "ai-agents"
+    ],
+    "homepage": "https://github.com/kylemilloy/blackwall",
+    "type": "library",
+    "license": "ISC",
+    "authors": [
+        {
+            "name": "Kyle Milloy",
+            "homepage": "https://github.com/kylemilloy"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/kylemilloy/blackwall/issues",
+        "source": "https://github.com/kylemilloy/blackwall"
+    },
+    "require": {
+        "php": "^8.4",
+        "psr/event-dispatcher": "^1.0",
+        "psr/http-factory": "^1.0",
+        "psr/http-message": "^1.1 || ^2.0",
+        "psr/http-server-middleware": "^1.0",
+        "psr/log": "^2.0 || ^3.0",
+        "psr/simple-cache": "^2.0 || ^3.0",
+        "symfony/polyfill-intl-idn": "^1.31"
+    },
+    "require-dev": {
+        "guzzlehttp/guzzle": "^7.9",
+        "laravel/pint": "^1.30",
+        "pestphp/pest": "^5.1",
+        "pestphp/pest-plugin-rector": "^5.0",
+        "phpstan/phpstan": "^2.1",
+        "rector/rector": "^2.6",
+        "symfony/cache": "^7.0 || ^8.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Blackwall\\Blackwall\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Blackwall\\Blackwall\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "lint": [
+            "@php vendor/bin/rector",
+            "@php vendor/bin/pint src tests --parallel"
+        ],
+        "lint:check": [
+            "@php vendor/bin/pint src tests --parallel --test",
+            "@php vendor/bin/rector --dry-run"
+        ],
+        "types:check": [
+            "@php vendor/bin/phpstan analyse --memory-limit=2G --error-format=table"
+        ],
+        "test": [
+            "@lint:check",
+            "@types:check",
+            "@php vendor/bin/pest"
+        ],
+        "test:laravel": [
+            "@composer --working-dir=laravel test"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "extra": {
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    }
+}

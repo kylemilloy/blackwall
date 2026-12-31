@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0, 31 December 2026
 
 - First public version, with a plain PHP core and a Laravel package.
 - Add the `SignalDetected` event, sent for every strong or weak sign.

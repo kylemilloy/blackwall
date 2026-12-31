@@ -137,6 +137,10 @@ Blackwall, so **silence is not proof either**. Pass `breachAlert: 'error'` or
 
 ## Use
 
+```bash
+composer require blackwall/blackwall
+```
+
 ```php
 $blackwall = new Blackwall(
     new DatabaseDriver(fn () => $pdo),      // where blocks and counters are kept

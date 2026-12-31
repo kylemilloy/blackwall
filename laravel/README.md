@@ -8,25 +8,8 @@ Works with Laravel 12.22 or later and 13, on PHP 8.4 or later.
 
 ## Install
 
-Until both packages are on Packagist, point Composer at GitHub:
-
 ```bash
-composer config repositories.blackwall vcs https://github.com/kylemilloy/blackwall
-composer config repositories.blackwall-laravel vcs https://github.com/kylemilloy/blackwall-laravel
-composer require blackwall/blackwall:dev-main blackwall/blackwall-laravel:dev-main
-```
-
-Or at a copy on your own machine, to try changes at once:
-
-```bash
-composer config repositories.blackwall path ../blackwall
-composer config repositories.blackwall-laravel path ../blackwall/laravel
-composer require blackwall/blackwall:@dev blackwall/blackwall-laravel:@dev
-```
-
-Then:
-
-```bash
+composer require blackwall/blackwall-laravel
 php artisan vendor:publish --tag=blackwall-config
 php artisan migrate
 ```

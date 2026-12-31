@@ -786,3 +786,14 @@ it('keeps a blocked client out when counting fails', function (): void {
 
     expect($blackwall->refuses(makeVisit(input: ['is_admin' => '1']), fn (): never => throw new RuntimeException('Router broke')))->toBeTrue();
 });
+
+it('does not treat visitors without a session as one client', function (): void {
+    $blackwall = blackwall(new RecordingReporter);
+    $blackwall->refuses(makeVisit('/.env', session: ''));
+
+    expect($blackwall->refuses(makeVisit(ip: OTHER_VISITOR, session: '')))->toBeFalse();
+});
+
+it('ignores the zone of an IPv6 host', function (string $host): void {
+    expect(blackwall(new RecordingReporter)->refusesHost($host))->toBeTrue();
+})->with(['fd00:ec2::254%eth0', '[fd00:ec2::254%25eth0]', '[fd00:ec2::254%de]', 'fd00%3Aec2%3A%3A254%25eth0']);

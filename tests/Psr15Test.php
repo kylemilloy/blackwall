@@ -12,8 +12,10 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\HttpFactory;
+use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
+use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -109,3 +111,32 @@ it('stops Guzzle following a redirect to the metadata service', function (): voi
 
     new Client(['handler' => $stack])->get('https://example.com');
 })->throws(OutboundRequestBlocked::class);
+
+it('finds a refused field inside an object', function (): void {
+    $middleware = new InspectRequests(blackwall(new RecordingReporter), new HttpFactory);
+    $request = new ServerRequest('POST', '/staff')->withParsedBody((object) ['users' => [(object) ['is_admin' => true]]]);
+
+    expect($middleware->process($request, handler())->getStatusCode())->toBe(403);
+});
+
+it('checks a JSON body that can be read only once, and leaves it readable', function (string $json, int $status): void {
+    $middleware = new InspectRequests(blackwall(new RecordingReporter), new HttpFactory);
+    $request = new ServerRequest('POST', '/staff', ['Content-Type' => 'application/json'], new NoSeekStream(Utils::streamFor($json)));
+    $application = new class implements RequestHandlerInterface
+    {
+        public string $read = '';
+
+        public function handle(ServerRequestInterface $request): ResponseInterface
+        {
+            $this->read = $request->getBody()->getContents();
+
+            return new Response;
+        }
+    };
+
+    expect($middleware->process($request, $application)->getStatusCode())->toBe($status)
+        ->and($application->read)->toBe($status === 200 ? $json : '');
+})->with([
+    ['{"is_admin":true}', 403],
+    ['{"name":"Ada"}', 200],
+]);

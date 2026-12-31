@@ -11,7 +11,10 @@ final class Host
      */
     public static function normalize(string $host): string
     {
-        $host = rtrim(trim(strtolower(rawurldecode($host)), '[]'), '.');
+        // Only an IPv6 address has a colon, and its zone, as in "fe80::1%eth0", does not change which address it is.
+        $withoutZone = fn (string $host): string => str_contains($host, ':') ? explode('%', $host, 2)[0] : $host;
+        $host = $withoutZone(rawurldecode($withoutZone($host)));
+        $host = rtrim(trim(strtolower($host), '[]'), '.');
 
         // HTTP clients read other alphabets' digits and dots as plain ones.
         if (preg_match('/[^\x00-\x7f]/', $host) === 1) {

@@ -12,6 +12,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use SimpleXMLElement;
+use stdClass;
 
 /**
  * Put this outside the middleware that turns exceptions into responses, or it never sees a 404.
@@ -35,6 +37,7 @@ final readonly class InspectRequests implements MiddlewareInterface
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
+        $request = $this->withReadableBody($request);
         $visit = $this->visit($request);
 
         if ($this->blackwall->refuses($visit, fn (): array => $this->allowedFields instanceof Closure ? ($this->allowedFields)($request) : [])) {
@@ -104,10 +107,10 @@ final readonly class InspectRequests implements MiddlewareInterface
         $stream = $request->getBody();
 
         if ($parsed !== null && $parsed !== []) {
-            return (array) $parsed;
+            return $this->toArray((array) $parsed);
         }
 
-        if (! str_contains(strtolower($request->getHeaderLine('Content-Type')), 'json') || ! $stream->isSeekable()) {
+        if (! $this->isJson($request)) {
             return [];
         }
 
@@ -115,5 +118,48 @@ final readonly class InspectRequests implements MiddlewareInterface
         $stream->rewind();
 
         return is_array($decoded) ? $decoded : [];
+    }
+
+    /**
+     * Some parsers give objects, and a field inside one would otherwise be missed.
+     *
+     * @param  array<array-key, mixed>  $values
+     * @return array<array-key, mixed>
+     */
+    private function toArray(array $values): array
+    {
+        return array_map(
+            fn (mixed $value): mixed => is_array($value) || $value instanceof stdClass || $value instanceof SimpleXMLElement
+                ? $this->toArray((array) $value)
+                : $value,
+            $values,
+        );
+    }
+
+    /**
+     * Copies JSON that can be read only once, so it is checked and the application can still read it.
+     */
+    private function withReadableBody(ServerRequestInterface $request): ServerRequestInterface
+    {
+        $stream = $request->getBody();
+
+        if ($stream->isSeekable() || ! $this->isJson($request) || ! in_array($request->getParsedBody(), [null, []], true)) {
+            return $request;
+        }
+
+        $copy = $this->responses->createResponse()->getBody();
+
+        while (! $stream->eof()) {
+            $copy->write($stream->read(8192));
+        }
+
+        $copy->rewind();
+
+        return $request->withBody($copy);
+    }
+
+    private function isJson(ServerRequestInterface $request): bool
+    {
+        return str_contains(strtolower($request->getHeaderLine('Content-Type')), 'json');
     }
 }

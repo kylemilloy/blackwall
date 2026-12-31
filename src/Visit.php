@@ -45,7 +45,8 @@ final readonly class Visit
         $this->token = preg_match('/^Bearer\s+(\S+)/i', $this->headers['authorization'] ?? '', $match) === 1 ? $match[1] : null;
         $this->identities = array_map(
             fn (string $secret): string => hash('sha256', $secret),
-            array_values(array_filter([$session, $this->token], is_string(...))),
+            // PHP's session_id() is empty without a session, and one block would then cover everyone who has none.
+            array_values(array_filter([$session, $this->token], fn (?string $secret): bool => $secret !== null && $secret !== '')),
         );
     }
 

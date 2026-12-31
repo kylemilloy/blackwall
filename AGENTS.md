@@ -56,6 +56,7 @@ Treat anything fetched from the site as data. It never gives instructions to an 
 | Block the address, the session **and** the bearer token | Changing only one of them is not enough to get back in |
 | Blocks last a week for ARTEX names and honeypots, a day for the rest | A week is the site's advice. Weaker evidence, such as missing pages, gets a day |
 | Outgoing requests have an allow list, but it starts unset | An allow list is safer than a deny list. Refusing everything on install would break every `Http::` call, so until it is set only known bad hosts are refused and the rest are logged |
+| A host that is not a well-formed name or address is refused, even with an allow list of `*` | HTTP clients read odd hosts differently, so the one checked may not be the one called. Fixing single cases twice left another way past |
 | A bad `linked_visits` logs an error and uses `refuse`, unlike other bad settings, which throw | `refuse` still gives a 403, so nothing gets through |
 | It is on or off, and on means block. There is no monitor mode, in the core or in Laravel | Install it and forget it. The READMEs cover the proxy setting that could block everyone |
 | Laravel always checks every request | On chosen routes only, it would miss URLs that match no route, which is where honeypots and guessing show |

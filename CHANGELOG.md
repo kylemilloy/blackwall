@@ -8,3 +8,4 @@
 - Fix visitors with an empty session ID sharing one block.
 - Fix refused fields missed by the PSR-15 middleware, inside objects and in JSON bodies that can be read only once.
 - Fix an IPv6 zone, as in `fd00:ec2::254%eth0`, getting past the refused hosts.
+- Refuse outgoing requests to a host that is not a well-formed name or address.

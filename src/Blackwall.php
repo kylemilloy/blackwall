@@ -200,7 +200,9 @@ final readonly class Blackwall
 
         $host = Host::normalize($host);
 
-        $isAllowed = $this->settings->allowedHosts === null || Wildcard::matches($this->settings->allowedHosts, $host);
+        // A relative URL has no host, and calls nothing until the HTTP client adds one.
+        $isAllowed = ($host === '' || Host::isWellFormed($host))
+            && ($this->settings->allowedHosts === null || Wildcard::matches($this->settings->allowedHosts, $host));
 
         if ($isAllowed && ! Wildcard::matches($this->settings->refusedHosts, $host)) {
             return false;

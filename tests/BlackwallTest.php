@@ -807,4 +807,15 @@ it('does not take part of a host name for an IPv6 zone', function (?array $allow
     'refused host, not encoded' => [null, 'x%:.webhook.site'],
     'host that is not allowed' => [['allowed.com'], 'allowed.com%25%3A.evil.com'],
     'host that is not allowed, not encoded' => [['allowed.com'], 'allowed.com%:.evil.com'],
+    'address before a refused host' => [null, '::1%.webhook.site'],
+    'address before a refused host, encoded' => [null, '2001%3Adb8%3A%3A1%25.webhook.site'],
+    'allowed address before another host' => [['2001:db8::1'], '2001:db8::1%.evil.com'],
 ]);
+
+it('refuses a host that is not a proper name or address', function (string $host): void {
+    expect(blackwall(new RecordingReporter, new Settings(allowedHosts: ['*']))->refusesHost($host))->toBeTrue();
+})->with(['example.com%', 'example.com:80', 'user@example.com', "example.com\0", 'example.com/x', '2001:db8::zz']);
+
+it('calls ordinary hosts of every kind', function (string $host): void {
+    expect(blackwall(new RecordingReporter)->refusesHost($host))->toBeFalse();
+})->with(['api.stripe.com', 'my_bucket.s3.amazonaws.com', 'localhost', '127.0.0.1', '[2001:4860:4860::8888]', 'münchen.de', 'EXAMPLE.com.', '']);

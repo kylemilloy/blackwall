@@ -27,13 +27,22 @@ final class Host
     }
 
     /**
-     * The zone of an IPv6 address, as in "fe80::1%eth0", does not change which address it is. Anything else keeps its "%",
-     * or "allowed.com%:.evil.com" would pass for "allowed.com".
+     * True for a plain name or an address, once normalized. HTTP clients disagree about anything else, so what is checked
+     * may not be what is called.
+     */
+    public static function isWellFormed(string $normalized): bool
+    {
+        return preg_match('/\A[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\z/', $normalized) === 1
+            || filter_var($normalized, FILTER_VALIDATE_IP) !== false;
+    }
+
+    /**
+     * The zone of an IPv6 address, as in "fe80::1%eth0", does not change which address it is. The whole host has to be
+     * one, or "::1%.evil.com" would pass for "::1".
      */
     private static function withoutZone(string $host): string
     {
-        $address = explode('%', $host, 2)[0];
-
-        return filter_var(trim($address, '[]'), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false ? $host : $address;
+        return preg_match('/\A\[?([0-9a-f:.]+)%[0-9a-z_-]+\]?\z/i', $host, $match) === 1
+            && filter_var($match[1], FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? $match[1] : $host;
     }
 }

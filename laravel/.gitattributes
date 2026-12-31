@@ -5,3 +5,4 @@
 /phpunit.xml export-ignore
 /pint.json export-ignore
 /rector.php export-ignore
+/SECURITY.md export-ignore

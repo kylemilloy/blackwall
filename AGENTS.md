@@ -145,6 +145,10 @@ composer install && composer test
 composer install --working-dir=laravel && composer test:laravel
 ```
 
+`main` takes pull requests that pass the required checks. Tags starting with `v` cannot be moved or deleted, so a bad
+release needs a new version. GitHub refuses actions that are not pinned to a commit, and Dependabot updates the pins.
+`roave/security-advisories` is left out because Composer refuses vulnerable versions itself.
+
 Rules to keep:
 
 - The core never uses a framework. Its tests run without one installed.
@@ -174,8 +178,8 @@ Traps we fell into:
 ## Not proven yet
 
 - The database blocklist, counters and recorded hits have only run on SQLite, not MySQL, MariaDB or PostgreSQL.
-- Laravel 12 on PHP 8.6 fails in CI. Pest 4, which Laravel 12 needs, does not allow PHP 8.6 yet, and Laravel 12 itself
-  uses functions that 8.6 deprecates, which adds lines to the log that some tests count.
+- Laravel 12 on PHP 8.6 is not tested in CI. Pest 4, which Laravel 12 needs, does not allow PHP 8.6 yet, and Laravel 12
+  itself uses functions that 8.6 deprecates, which adds lines to the log that some tests count. Add it back when Pest does.
 - It has blocked simulated attacks in a fresh Laravel 13 application, but never real ARTEX traffic, and it has not
   run in production.
 - Visitors can still be blocked by another site when their browser sends no `Sec-Fetch-*` headers: browsers from before

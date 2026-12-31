@@ -7,6 +7,10 @@ on:
   pull_request:
     branches:
       - main
+  # New versions and new advisories arrive without a push.
+  schedule:
+    - cron: '37 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -49,6 +53,10 @@ jobs:
       matrix:
         php: ['8.4', '8.5', '8.6']
         laravel: ['12', '13']
+        exclude:
+          # Laravel 12 needs Pest 4, which does not allow PHP 8.6 yet.
+          - php: '8.6'
+            laravel: '12'
 
     defaults:
       run:

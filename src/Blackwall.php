@@ -31,11 +31,8 @@ final readonly class Blackwall
     /** Fields that give a visitor power over the application. */
     public const array REFUSED_FIELDS = ['is_admin', 'is_superuser', 'is_super_admin'];
 
-    /** Files no visitor has a reason to ask for. Remove any your application really serves. */
-    public const array HONEYPOT_PATHS = [
-        '.env', '.env.*', '*/.env', '.git/*', '*/.git/config', '.aws/*', '.ssh/*',
-        'backup.zip', 'backup.sql', 'backup.tar.gz', 'database.sql', 'dump.sql',
-    ];
+    /** See HoneypotPaths for the groups. */
+    public const array HONEYPOT_PATHS = HoneypotPaths::DEFAULTS;
 
     /** Cloud metadata services and public request-capture sites. */
     public const array REFUSED_HOSTS = [

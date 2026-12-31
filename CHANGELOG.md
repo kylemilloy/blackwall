@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1, 31 December 2026
+
+- Honeypot URLs now come in groups, listed in `HoneypotPaths`, and you can choose which to use. `Blackwall::HONEYPOT_PATHS` still
+  works and holds every group that is on by default.
+- Add two groups for sites that are not WordPress, `WORDPRESS` and `WORDPRESS_ADMIN`. They are on in Laravel and off in the core. If you published
+  the whole Laravel config, copy the new `honeypot.paths` into yours to get them.
+- Block requests for hundreds more URLs that only scanners ask for, such as `/dist.zip`, `/service_account.json`, `/build.yaml` and
+  `/kubernetes/`. If your application serves one of them itself, take it off your list before you update.
+- Laravel: `blackwall:check` sends ten requests at a time and lists only the URLs with a problem.
+- Laravel: fix `blackwall:hits` failing on MySQL.
+
 ## 0.1.0, 31 December 2026
 
 - First public version, with a plain PHP core and a Laravel package.

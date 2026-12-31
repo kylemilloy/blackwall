@@ -12,6 +12,7 @@ use Blackwall\Blackwall\Events\ClientBlocked;
 use Blackwall\Blackwall\Events\SignalDetected;
 use Blackwall\Blackwall\Events\SuspiciousActivityDetected;
 use Blackwall\Blackwall\Exceptions\Misconfigured;
+use Blackwall\Blackwall\HoneypotPaths;
 use Blackwall\Blackwall\Settings;
 use Blackwall\Blackwall\Signatures;
 use Blackwall\Blackwall\Stores\InMemoryStore;
@@ -57,6 +58,63 @@ it('leaves ordinary requests that resemble the signs alone', function (Visit $vi
     'a field that is not text' => fn (): Visit => makeVisit(input: ['name' => ['artex-i8831']]),
     'an ordinary signed token' => fn (): Visit => makeVisit(headers: ['Authorization' => 'Bearer eyJhbGciOiJIUzI1NiJ9.e30.x']),
     'an ordinary sign-in callback' => fn (): Visit => makeVisit('/callback', input: ['code' => 'AAAA', 'state' => 'c3RhdGU=']),
+]);
+
+it('blocks a request for any prepackaged honeypot path', function (string $path): void {
+    $blackwall = blackwall($reporter = new RecordingReporter, new Settings(honeypotPaths: [
+        ...HoneypotPaths::DEFAULTS, ...HoneypotPaths::WORDPRESS, ...HoneypotPaths::WORDPRESS_ADMIN,
+    ]));
+
+    expect($blackwall->refuses(makeVisit('/'.str_replace('*', 'x', $path))))->toBeTrue()
+        ->and($blackwall->refuses(makeVisit()))->toBeTrue()
+        ->and($reporter->signals())->toBe([Signal::Honeypot]);
+})->with([...HoneypotPaths::DEFAULTS, ...HoneypotPaths::WORDPRESS, ...HoneypotPaths::WORDPRESS_ADMIN]);
+
+it('does not block WordPress addresses until told to', function (string $path): void {
+    $off = blackwall(new RecordingReporter);
+    $on = blackwall(new RecordingReporter, new Settings(honeypotPaths: [...HoneypotPaths::WORDPRESS, ...HoneypotPaths::WORDPRESS_ADMIN]));
+
+    expect($off->isHoneypot(makeVisit($path)))->toBeFalse()
+        ->and($on->isHoneypot(makeVisit($path)))->toBeTrue();
+})->with(['/wp-content/', '/wp-content/cache/', '/wp-content/uploads/index.php', '/blog/wp-includes/wlwmanifest.xml', '/wp-login.php', '/wp-admin/install.php']);
+
+it('leaves what search engines still ask for on a site that used to be WordPress alone', function (string $path): void {
+    $blackwall = blackwall(new RecordingReporter, new Settings(honeypotPaths: HoneypotPaths::WORDPRESS));
+
+    expect($blackwall->isHoneypot(makeVisit($path)))->toBeFalse();
+})->with(['/wp-content/uploads/2024/03/logo.png', '/wp-content/themes/shop/style.css', '/wp-includes/js/jquery/jquery.min.js', '/wp-sitemap.xml', '/wp-json/']);
+
+it('blocks only the groups of honeypot paths that are listed', function (): void {
+    $blackwall = blackwall(new RecordingReporter, new Settings(honeypotPaths: [
+        ...array_diff(HoneypotPaths::ARCHIVES, ['release.zip']), 'my-own/*',
+    ]));
+
+    expect($blackwall->isHoneypot(makeVisit('/dist.zip')))->toBeTrue()
+        ->and($blackwall->isHoneypot(makeVisit('/release.zip')))->toBeFalse()
+        ->and($blackwall->isHoneypot(makeVisit('/my-own/file')))->toBeTrue()
+        ->and($blackwall->isHoneypot(makeVisit('/kubernetes/')))->toBeFalse();
+});
+
+it('leaves pages and files with similar names alone', function (string $path): void {
+    expect(blackwall($reporter = new RecordingReporter, new Settings(honeypotPaths: [
+        ...HoneypotPaths::DEFAULTS, ...HoneypotPaths::WORDPRESS, ...HoneypotPaths::WORDPRESS_ADMIN,
+    ]))->refuses(makeVisit($path)))->toBeFalse()
+        ->and($reporter->events)->toBeEmpty();
+})->with([
+    // Asked for by search engines, browsers, phones and their services
+    '/apple-touch-icon-precomposed.png', '/.well-known/passkey-endpoints', '/.well-known/traffic-advice', '/.well-known/assetlinks.json',
+    '/.well-known/security.txt', '/.well-known/openid-configuration', '/.well-known/acme-challenge/token', '/.well-known/mcp.json',
+    '/robots.txt', '/ads.txt', '/app-ads.txt', '/llms.txt', '/sitemap.xml', '/wp-sitemap.xml', '/feed/', '/manifest.json', '/sw.js',
+    '/service-worker.js', '/wp-content/uploads/2024/03/logo.png', '/wp-content/uploads/elementor/thumbs/photo.jpeg', '/build/assets/app.js.map',
+    // Served by real sites
+    '/config.json', '/settings.json', '/swagger.json', '/openapi.json', '/graphql', '/package.json', '/mix-manifest.json', '/tokens.json',
+    '/AGENTS.md', '/healthz', '/metrics', '/locales/ar-SA.json', '/lang/sa.json', '/properties/', '/logs/', '/keys/', '/docs/', '/api/',
+    '/vendor/nova/app.js', '/login', '/admin', '/admin/login', '/api/v1/credentials', '/infographic.php',
+    '/kubernetes', '/kubernetes/getting-started', '/blog/kubernetes/', '/k8s', '/k8s/networking', '/helm/charts',
+    '/ansible', '/ansible/roles', '/docker-compose', '/fpm', '/php-fpm-tuning', '/fpm-status-explained', '/actuator', '/actuators/env-200',
+    '/downloads/old.zip', '/threshold.zip', '/gold.zip', '/release-1.2.zip', '/annual-report.zip', '/backup', '/backup-plans', '/dumps',
+    '/api/credentials', '/credentials', '/service-accounts', '/my-service_account.json',
+    '/gcp', '/gcp/pricing', '/sql', '/sql/joins', '/learn/sql/', '/access_token', '/vertex-ai', '/jupyter', '/jupyter/notebooks', '/wp-content-strategy',
 ]);
 
 it('needs two different weak signs to block', function (): void {

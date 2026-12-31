@@ -11,9 +11,9 @@ final class Wildcard
      */
     public static function matches(array $patterns, string $value): bool
     {
-        return array_any($patterns, fn (string $pattern): bool => preg_match(
-            '#\A'.str_replace('\*', '.*', preg_quote($pattern, '#')).'\z#is',
-            $value,
-        ) === 1);
+        // Most patterns are plain text, and there are hundreds to check on every request.
+        return array_any($patterns, fn (string $pattern): bool => str_contains($pattern, '*')
+            ? preg_match('#\A'.str_replace('\*', '.*', preg_quote($pattern, '#')).'\z#is', $value) === 1
+            : strcasecmp($pattern, $value) === 0);
     }
 }

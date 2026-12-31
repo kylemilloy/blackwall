@@ -102,7 +102,11 @@ it('shows the hits from the command line', function (): void {
     get('/.env')->assertForbidden();
     withServerVariables(['REMOTE_ADDR' => '9.9.9.9'])->get('/', ['User-Agent' => 'recon-audit'])->assertOk();
 
+    DB::enableQueryLog();
+
     expect(Artisan::call('blackwall:hits'))->toBe(0)
+        // MySQL refuses "signal" as a column name unless it is quoted.
+        ->and(DB::getQueryLog()[0]['query'])->toContain('select "ip", "strength", "signal", sum(hits)')
         ->and(Artisan::output())->toMatch('/8\.8\.4\.4 +\| strong +\| honeypot +\| 2 /')->toMatch('/9\.9\.9\.9 +\| weak +\| linked_tool +\| 1 /')
         ->and(Artisan::call('blackwall:hits', ['--ip' => '9.9.9.9']))->toBe(0)
         ->and(Artisan::output())->not->toContain('8.8.4.4');

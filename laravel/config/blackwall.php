@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Blackwall\Blackwall\Blackwall;
+use Blackwall\Blackwall\HoneypotPaths;
 
 return [
 
@@ -175,9 +176,10 @@ return [
     | Honeypot
     |--------------------------------------------------------------------------
     |
-    | Bait. Nobody has a good reason to touch these, so one touch blocks. Add
-    | your own paths after the defaults, and remove any your application
-    | really serves.
+    | Bait. Nobody has a good reason to touch these, so one touch blocks. Each
+    | line is a group listed in the HoneypotPaths class. Add your own paths
+    | after them, and remove any your application really serves, such as with
+    | ...array_diff(HoneypotPaths::ARCHIVES, ['release.zip']).
     |
     | Accounts are fake sign-in names you planted, and keys are fake API keys
     | or passwords, which should be long and random. Each takes a list, or the
@@ -187,7 +189,18 @@ return [
 
     'honeypot' => [
         'paths' => [
-            ...Blackwall::HONEYPOT_PATHS, // .env, .git/*, .aws/*, backup.zip, database.sql and similar
+            ...HoneypotPaths::SECRETS,         // .env, .git/*, .aws/*, credentials.json and similar
+            ...HoneypotPaths::CONFIG,          // app.yaml, bootstrap.yml, tmp/config.json and similar
+            ...HoneypotPaths::ARCHIVES,        // backup.zip, dist.zip, old.zip and similar
+            ...HoneypotPaths::DATABASES,       // backup.sql, dump.sql and similar
+            ...HoneypotPaths::SERVERS,         // docker-compose.yml, kubernetes/*.yaml and similar
+            ...HoneypotPaths::BUILDS,          // build.yaml, Procfile, launchSettings.json and similar
+            ...HoneypotPaths::DEBUG,           // fpm-status, phpinfo.php, actuator/env and similar
+            ...HoneypotPaths::EXPLOITS,        // web shells and known ways in
+            ...HoneypotPaths::FOLDERS,         // kubernetes/, sql/, gcp/ and similar, but not pages below them
+            ...HoneypotPaths::WORDPRESS,       // wp-content/*.php and similar
+            ...HoneypotPaths::WORDPRESS_ADMIN, // wp-admin/*, wp-login.php and similar
+            // 'your-own/*',
         ],
         'accounts' => env('BLACKWALL_HONEYPOT_ACCOUNTS') ?: [],
         'keys' => env('BLACKWALL_HONEYPOT_KEYS') ?: [],

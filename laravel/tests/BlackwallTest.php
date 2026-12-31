@@ -423,14 +423,20 @@ function serveChecks(array $answeredByWebServer = []): void
         if (isset($answeredByWebServer[$path])) {
             return $answeredByWebServer[$path] === 0
                 ? throw new ConnectionException('Connection reset')
-                : Http::response('web server', $answeredByWebServer[$path]);
+                : Http::response('web server', $answeredByWebServer[$path], ['Location' => 'http://example.com'.rtrim($path, '/')]);
         }
 
-        $response = get($path, [CheckTokens::HEADER => $request->header(CheckTokens::HEADER)[0]]);
+        // The test client removes a last slash, unless something follows it.
+        $response = get("https://example.com{$path}?", [CheckTokens::HEADER => $request->header(CheckTokens::HEADER)[0]]);
 
         return Http::response((string) $response->getContent(), $response->getStatusCode());
     });
 }
+
+it('blocks requests for WordPress by default', function (string $path): void {
+    get($path)->assertForbidden();
+    get('/')->assertForbidden();
+})->with(['/wp-login.php', '/wp-admin/install.php', '/wp-content/uploads/index.php']);
 
 it('checks every honeypot without blocking the machine that checks', function (): void {
     Event::fake([ClientBlocked::class, SuspiciousActivityDetected::class]);
@@ -455,11 +461,21 @@ it('fails when the web server answers for a honeypot', function (int $status, st
     [200, 'IS THIS FILE PUBLIC?'],
 ]);
 
+it('does not fail when the web server only removes the last slash', function (): void {
+    serveChecks(['/kubernetes/' => 301]);
+
+    expect(Artisan::call('blackwall:check', ['url' => 'https://example.com']))->toBe(0)
+        ->and(Artisan::output())->toContain('removes the last slash');
+});
+
 it('carries on when a firewall drops the connection for one honeypot', function (): void {
     serveChecks(['/.env' => 0]);
 
-    expect(Artisan::call('blackwall:check', ['url' => 'https://example.com']))->toBe(1)
-        ->and(Artisan::output())->toContain('connection closed before Blackwall')->toContain('/.git/config');
+    expect(Artisan::call('blackwall:check', ['url' => 'https://example.com']))->toBe(1);
+
+    $output = Artisan::output();
+    expect($output)->toContain('connection closed before Blackwall')
+        ->and($output)->not->toContain('/.git/config');
 });
 
 it('touches no honeypots when the token is not recognised', function (): void {

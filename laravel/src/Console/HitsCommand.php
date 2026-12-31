@@ -47,7 +47,9 @@ final class HitsCommand extends Command
         }
 
         $hits = SignalHit::query()
-            ->selectRaw('ip, strength, signal, sum(hits) as hits, min(first_seen_at) as first_seen_at, max(last_seen_at) as last_seen_at')
+            // Named here so that Laravel quotes them, because "signal" is a reserved word in MySQL.
+            ->select(['ip', 'strength', 'signal'])
+            ->selectRaw('sum(hits) as hits, min(first_seen_at) as first_seen_at, max(last_seen_at) as last_seen_at')
             ->where('day', '>=', Date::now()->subDays($days - 1)->toDateString())
             ->when($address, fn ($query, IpAddress $address) => $query->where('ip', $address->client()))
             ->groupBy('ip', 'strength', 'signal')

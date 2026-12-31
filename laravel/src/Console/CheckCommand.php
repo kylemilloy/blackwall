@@ -10,13 +10,20 @@ use Blackwall\Blackwall\Settings;
 use Blackwall\Blackwall\Support\IpAddress;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 final class CheckCommand extends Command
 {
+    private const string SLASH_REMOVED = '<fg=yellow>the web server removes the last slash, so this one does nothing here</>';
+
     private const int TEN_MINUTES = 600;
+
+    /** Few enough that the check does not strain the site. */
+    private const int AT_ONCE = 10;
 
     protected $signature = 'blackwall:check
         {url? : The address of the live site. APP_URL by default}
@@ -55,32 +62,29 @@ final class CheckCommand extends Command
                 $this->components->warn('That is a private address. If this machine is outside your network, trusted proxies are not set up correctly.');
             }
 
-            $working = true;
-
             $notice = $settings->notice === null ? [] : [$settings->noticePath];
-
-            foreach ([...$settings->honeypotPaths, ...$notice] as $honeypot) {
-                $path = $this->example($honeypot);
-                $problem = $this->problem("{$url}/{$path}", $token);
-                $working = $working && $problem === null;
-
-                $this->components->twoColumnDetail("/{$path}", $problem ?? '<fg=green>works</>');
-            }
+            $paths = array_values(array_unique(array_map($this->example(...), [...$settings->honeypotPaths, ...$notice])));
+            $problems = $this->problems($url, $paths, $token);
         } catch (ConnectionException $connectionException) {
             $this->components->error("Could not connect: {$connectionException->getMessage()}");
 
             return self::FAILURE;
         }
 
-        $this->newLine();
+        foreach ($problems as $path => $problem) {
+            $this->components->twoColumnDetail("/{$path}", $problem);
+        }
 
-        if (! $working) {
-            $this->components->error('Some honeypots cannot work. Change the web server or CDN to pass those URLs to PHP.');
+        $total = count($paths);
+        $working = $total - count($problems);
+
+        if (array_diff($problems, [self::SLASH_REMOVED]) !== []) {
+            $this->components->error("{$working} of {$total} honeypots work. For the rest, change the web server or CDN to pass those URLs to PHP.");
 
             return self::FAILURE;
         }
 
-        $this->components->info('Every honeypot URL works.');
+        $this->components->info($problems === [] ? "Every honeypot URL works. Checked {$total}." : "{$working} of {$total} honeypots work.");
 
         return self::SUCCESS;
     }
@@ -92,18 +96,47 @@ final class CheckCommand extends Command
      */
     private function request(string $url, string $token): Response
     {
-        return Http::withHeaders([CheckTokens::HEADER => $token])->withoutRedirecting()->timeout(10)->get($url);
+        return $this->prepare(Http::createPendingRequest(), $token)->get($url);
     }
 
-    private function problem(string $url, string $token): ?string
+    private function prepare(PendingRequest $request, string $token): PendingRequest
     {
-        try {
-            $response = $this->request($url, $token);
-        } catch (ConnectionException) {
-            return '<fg=yellow>connection closed before Blackwall</>';
+        return $request->withHeaders([CheckTokens::HEADER => $token])->withoutRedirecting()->timeout(10);
+    }
+
+    /**
+     * @param  list<string>  $paths
+     * @return array<string, string> What is wrong, for each path that has a problem.
+     */
+    private function problems(string $url, array $paths, string $token): array
+    {
+        $problems = [];
+
+        foreach (array_chunk($paths, self::AT_ONCE) as $chunk) {
+            $responses = Http::pool(fn (Pool $pool): array => array_map(
+                fn (string $path) => $this->prepare($pool->as($path), $token)->get("{$url}/{$path}"),
+                $chunk,
+            ));
+
+            foreach ($chunk as $path) {
+                $response = $responses[$path] ?? null;
+                $problem = $response instanceof Response
+                    ? $this->problem("{$url}/{$path}", $response)
+                    : '<fg=yellow>connection closed before Blackwall</>';
+
+                if ($problem !== null) {
+                    $problems[$path] = $problem;
+                }
+            }
         }
 
+        return $problems;
+    }
+
+    private function problem(string $url, Response $response): ?string
+    {
         return match (true) {
+            $this->removesLastSlash($url, $response) => self::SLASH_REMOVED,
             $response->json('blackwall.honeypot') === true => null,
             $response->json('blackwall.honeypot') === false => '<fg=yellow>reaches Blackwall, but is not a honeypot there</>',
             $response->successful() => "<fg=red>answered {$response->status()} before Blackwall. IS THIS FILE PUBLIC?</>",
@@ -126,6 +159,14 @@ final class CheckCommand extends Command
             'Blackwall may be off there, or its driver may not work. Look for errors in the log.',
             'A CDN or web server may have answered instead of the application.',
         ]);
+    }
+
+    /** Laravel's .htaccess for Apache does this. */
+    private function removesLastSlash(string $url, Response $response): bool
+    {
+        return $response->redirect()
+            && str_ends_with($url, '/')
+            && parse_url($response->header('Location'), PHP_URL_PATH) === rtrim((string) parse_url($url, PHP_URL_PATH), '/');
     }
 
     private function example(string $honeypot): string

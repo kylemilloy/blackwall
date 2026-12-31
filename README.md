@@ -24,7 +24,7 @@ Using Laravel? Go straight to [its README](laravel/README.md).
 |---|---|
 | `web_shell_key` | The `X-Artx-Key` header. **Your server may already be breached**, see below |
 | `artex_marker` | A user agent, URL or account name used by ARTEX or a renamed copy |
-| `honeypot` | A request for `.env`, `.git/config` and similar, or for an account or key you planted. A link opened from an email or chat is refused, but needs a second sign to block |
+| `honeypot` | A request for `.env`, `.git/config`, `old.zip`, `/kubernetes/` and similar, or for an account or key you planted. A link opened from an email or chat is refused, but needs a second sign to block |
 | `path_guessing` | 50 different unknown URLs in a minute. Refreshing one missing page counts once |
 | `password_spraying` | Failed sign-ins to 10 different accounts in 10 minutes |
 | `notice_followed` | A request for the URL in the [notice for AI agents](#tell-ai-agents-to-stop), or a request that sends the notice back in a header |
@@ -67,8 +67,40 @@ to the trusted addresses.
 **Do this before anything else.** Names are easy to change, but an attacker still has to look around. In a lab, a
 renamed copy of ARTEX touched a decoy in all 59 tests, usually within five minutes. One touch blocks.
 
-URL honeypots such as `/.env` are on from the start, if your web server passes those URLs to PHP. These two need you,
-because only you know where an intruder would look:
+URL honeypots are on from the start, if your web server passes those URLs to PHP. They come in groups, all listed in
+[HoneypotPaths.php](src/HoneypotPaths.php):
+
+| Group | What is in it |
+|---|---|
+| `HoneypotPaths::SECRETS` | `.env`, `.git/*`, `.aws/*`, `credentials.json` and similar |
+| `HoneypotPaths::CONFIG` | `app.yaml`, `bootstrap.yml`, `/tmp/config.json` and similar |
+| `HoneypotPaths::ARCHIVES` | `backup.zip`, `dist.zip`, `old.zip` and similar |
+| `HoneypotPaths::DATABASES` | `backup.sql`, `dump.sql` and similar |
+| `HoneypotPaths::SERVERS` | `docker-compose.yml`, `/kubernetes/deployment.yaml` and similar |
+| `HoneypotPaths::BUILDS` | `build.yaml`, `Procfile`, `launchSettings.json` and similar |
+| `HoneypotPaths::DEBUG` | `/fpm-status`, `phpinfo.php`, `/actuator/env` and similar |
+| `HoneypotPaths::EXPLOITS` | Web shells other attackers may have left, and known ways in |
+| `HoneypotPaths::FOLDERS` | `/kubernetes/`, `/sql/`, `/gcp/` and similar, but not pages below them. Leave it out if your site has sections with these names |
+| `HoneypotPaths::WORDPRESS`, **off** | PHP files and folders in `/wp-content/` and `/wp-includes/`, and similar |
+| `HoneypotPaths::WORDPRESS_ADMIN`, **off** | `/wp-admin/*`, `/wp-login.php`, `/xmlrpc.php` and similar |
+
+Turn on the WordPress groups on any site that is not WordPress. The Laravel package does it for you. If yours used to be, `WORDPRESS` leaves your old pictures alone,
+but search engines may still follow old links to an address in `WORDPRESS_ADMIN`.
+
+To leave a group out or add your own, list what you want:
+
+```php
+new Settings(honeypotPaths: [
+    ...HoneypotPaths::SECRETS,
+    ...array_diff(HoneypotPaths::ARCHIVES, ['release.zip']), // all but one
+    ...HoneypotPaths::WORDPRESS,
+    'old-admin/*',                                           // your own
+]);
+```
+
+**Take out anything your application really serves.** One request blocks a visitor for a week.
+
+These two need you, because only you know where an intruder would look:
 
 | Honeypot | Plant it | Then list it in |
 |---|---|---|

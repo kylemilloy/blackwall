@@ -29,14 +29,14 @@
             "url": "../",
             "options": {
                 "versions": {
-                    "blackwall/blackwall": "0.1.0"
+                    "blackwall/blackwall": "0.1.1"
                 }
             }
         }
     ],
     "require": {
         "php": "^8.4",
-        "blackwall/blackwall": "^0.1",
+        "blackwall/blackwall": "^0.1.1",
         "laravel/framework": "^12.22 || ^13.0"
     },
     "require-dev": {

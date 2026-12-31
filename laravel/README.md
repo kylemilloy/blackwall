@@ -58,14 +58,20 @@ Anyone who uses one is blocked at once. [Where to plant them, and what to avoid]
 To also block visitors that another site or an opened link sent to a honeypot, set `linked_visits` to `block` in
 `config/blackwall.php`. Any site could then get your visitors blocked, for example with an image that points at your `/.env`.
 
-URL honeypots such as `/.env` are on by default, but nginx often answers those itself, and then they cannot work. Laravel's
-sample nginx config does this for `/.env` and `/.git`. **Check yours after every deploy or server change:**
+URL honeypots come in [groups](https://github.com/kylemilloy/blackwall/blob/main/README.md#plant-honeypots-this-is-the-strongest-part). All
+are on by default, the WordPress ones included. Remove a group or add your own under `honeypot.paths` in `config/blackwall.php`.
+
+**If WordPress runs on the same domain, such as a blog in `/blog`, and its requests reach Laravel, remove the two WordPress groups.**
+
+They cannot work if the web server answers first. Laravel's sample nginx config does this for `/.env` and `/.git`. Its Apache
+one removes a last slash, so `/kubernetes/` and other folders do nothing there. **Check yours after every deploy or server change:**
 
 ```bash
 php artisan blackwall:check https://example.com
 ```
 
-It requests every honeypot URL, and fails if one is answered before Blackwall sees it. It also shows the address Blackwall
+It requests every honeypot URL, ten at a time, and lists those that are answered before Blackwall sees them. If there are any,
+it fails. It also shows the address Blackwall
 sees for you, and warns when a file such as `/.env` may be public.
 
 A check from inside your network can miss the CDN or load balancer. To check from outside, make a token on the server

@@ -1,0 +1,16 @@
+version: 2
+
+# Actions are pinned to a commit, so they never update by themselves. Composer packages are not listed, because there is no
+# lock file and CI installs the newest ones on every run.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # A hijacked release is usually found within days.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'

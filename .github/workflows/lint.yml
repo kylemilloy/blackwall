@@ -7,6 +7,10 @@ on:
   pull_request:
     branches:
       - main
+  # New versions and new advisories arrive without a push.
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,6 +43,9 @@ jobs:
 
       - name: Install Dependencies
         run: composer update --no-ansi --no-interaction --no-progress --prefer-dist
+
+      - name: Check for known vulnerabilities
+        run: composer audit --abandoned=report
 
       - name: Run Linters
         run: composer lint:check

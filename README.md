@@ -247,6 +247,10 @@ Composer only reads the `composer.json` at the root of a repo, so `.github/workf
 [its own repo](https://github.com/kylemilloy/blackwall-laravel) on every push to `main` and every version tag. It needs a
 `SPLIT_TOKEN` secret that can write to that repo. Send pull requests here, not there.
 
+## Security
+
+Report a vulnerability in Blackwall [privately](SECURITY.md), not in a public issue.
+
 ## Licence
 
 [ISC](LICENSE). The patterns come from [StopARTEX](https://stopartex.com), which this project is not part of.

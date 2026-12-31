@@ -7,6 +7,10 @@ on:
   pull_request:
     branches:
       - main
+  # New versions and new advisories arrive without a push.
+  schedule:
+    - cron: '37 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,6 +47,8 @@ jobs:
   laravel:
     name: Laravel ${{ matrix.laravel }}, PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    # Laravel 12 needs Pest 4, which does not allow PHP 8.6 yet. Without this, every weekly run would fail.
+    continue-on-error: ${{ matrix.laravel == '12' && matrix.php == '8.6' }}
 
     strategy:
       fail-fast: false
